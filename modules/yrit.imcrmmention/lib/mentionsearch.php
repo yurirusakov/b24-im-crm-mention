@@ -11,7 +11,7 @@ class MentionSearch
 {
 	private const MIN_QUERY_LENGTH = 2;
 	private const MAX_QUERY_LENGTH = 100;
-	private const LIMIT_PER_TYPE = 5;
+	private const MAX_WORDS = 5;
 	private const LIMIT_TOTAL = 20;
 
 	private int $userId;
@@ -29,21 +29,30 @@ class MentionSearch
 			return [];
 		}
 
+		$words = array_slice(preg_split('/\s+/u', $query, -1, PREG_SPLIT_NO_EMPTY), 0, self::MAX_WORDS);
+
+		// Из каждого типа берём до LIMIT_TOTAL самых новых, затем сортируем общий список по дате создания
 		$result = [];
 		foreach ($this->getFactories() as $factory)
 		{
-			foreach ($this->findItems($factory, $query) as $item)
+			foreach ($this->findItems($factory, $query, $words) as $item)
 			{
 				$result[] = $this->formatItem($factory, $item);
 			}
-
-			if (count($result) >= self::LIMIT_TOTAL)
-			{
-				break;
-			}
 		}
 
-		return array_slice($result, 0, self::LIMIT_TOTAL);
+		usort($result, static function (array $a, array $b): int {
+			return [$b['createdTime'], $b['id']] <=> [$a['createdTime'], $a['id']];
+		});
+
+		$result = array_slice($result, 0, self::LIMIT_TOTAL);
+		foreach ($result as &$row)
+		{
+			unset($row['createdTime']);
+		}
+		unset($row);
+
+		return $result;
 	}
 
 	/**
@@ -75,15 +84,26 @@ class MentionSearch
 	/**
 	 * @return Item[]
 	 */
-	private function findItems(Factory $factory, string $query): array
+	private function findItems(Factory $factory, string $query, array $words): array
 	{
-		$conditions = ['LOGIC' => 'OR', '%' . Item::FIELD_NAME_TITLE => $query];
+		// Каждое слово запроса должно встречаться в названии, порядок слов не важен
+		$titleConditions = ['LOGIC' => 'AND'];
+		foreach ($words as $word)
+		{
+			$titleConditions[] = ['%' . Item::FIELD_NAME_TITLE => $word];
+		}
+
+		$conditions = ['LOGIC' => 'OR', $titleConditions];
 		if (ctype_digit($query))
 		{
-			$conditions['=' . Item::FIELD_NAME_ID] = (int)$query;
+			$conditions[] = ['=' . Item::FIELD_NAME_ID => (int)$query];
 		}
 
 		$select = [Item::FIELD_NAME_ID, Item::FIELD_NAME_TITLE];
+		if ($factory->isFieldExists(Item::FIELD_NAME_CREATED_TIME))
+		{
+			$select[] = Item::FIELD_NAME_CREATED_TIME;
+		}
 		if ($factory->isCategoriesEnabled())
 		{
 			$select[] = Item::FIELD_NAME_CATEGORY_ID;
@@ -94,7 +114,7 @@ class MentionSearch
 				'select' => $select,
 				'filter' => [$conditions],
 				'order' => [Item::FIELD_NAME_ID => 'DESC'],
-				'limit' => self::LIMIT_PER_TYPE,
+				'limit' => self::LIMIT_TOTAL,
 			],
 			$this->userId
 		);
@@ -105,8 +125,10 @@ class MentionSearch
 		$entityTypeId = $factory->getEntityTypeId();
 		$id = $item->getId();
 		$title = trim((string)$item->getTitle());
+		$createdTime = $factory->isFieldExists(Item::FIELD_NAME_CREATED_TIME) ? $item->getCreatedTime() : null;
 
 		return [
+			'createdTime' => $createdTime ? $createdTime->getTimestamp() : 0,
 			'entityTypeId' => $entityTypeId,
 			'id' => $id,
 			'typeName' => $factory->getEntityDescription(),

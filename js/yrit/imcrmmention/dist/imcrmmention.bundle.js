@@ -31,7 +31,9 @@
 		+ '<span class="yrit-im-crm-mention-hint"><span class="yrit-im-crm-mention-key">Esc</span> для отмены</span>'
 		+ '</div>';
 
-	var TRIGGER_REGEXP = /(^|\s)%([^\s%]{0,50})$/;
+	// До 5 слов через одиночный пробел; двойной пробел или перенос строки закрывает подсказку
+	var TRIGGER_REGEXP = /(^|\s)%((?:[^\s%]+(?: [^\s%]+){0,4} ?)?)$/;
+	var MAX_QUERY_LENGTH = 100;
 	var DEBOUNCE_MS = 250;
 	var MIN_QUERY_LENGTH = 2;
 
@@ -81,7 +83,7 @@
 
 		var before = textarea.value.slice(0, textarea.selectionStart);
 		var match = before.match(TRIGGER_REGEXP);
-		if (!match)
+		if (!match || match[2].length > MAX_QUERY_LENGTH)
 		{
 			return null;
 		}
@@ -252,7 +254,8 @@
 		state.query = trigger.query;
 
 		clearTimeout(state.timer);
-		if (trigger.query.length < MIN_QUERY_LENGTH && !/^\d+$/.test(trigger.query))
+		var query = trigger.query.trim();
+		if (query.length < MIN_QUERY_LENGTH && !/^\d+$/.test(query))
 		{
 			state.requestId++;
 			state.items = [];
@@ -262,7 +265,7 @@
 		}
 
 		state.timer = setTimeout(function () {
-			search(trigger.query);
+			search(query);
 		}, DEBOUNCE_MS);
 	}
 
