@@ -1,0 +1,93 @@
+.yrit-im-crm-mention-popup {
+	position: fixed;
+	z-index: 10000;
+	display: flex;
+	flex-direction: column;
+	width: 520px;
+	max-width: calc(100vw - 16px);
+	overflow: hidden;
+	background: #fff;
+	border-radius: 12px;
+	box-shadow: 0 2px 12px rgba(0, 0, 0, .12);
+	font-family: var(--ui-font-family-primary, var(--ui-font-family-helvetica, "Helvetica Neue", Arial, sans-serif));
+	color: #333;
+}
+
+.yrit-im-crm-mention-list {
+	min-height: 200px;
+	max-height: 280px;
+	overflow-y: auto;
+	padding: 8px;
+}
+
+.yrit-im-crm-mention-item {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 8px 10px;
+	border-radius: 8px;
+	cursor: pointer;
+}
+
+.yrit-im-crm-mention-item--active,
+.yrit-im-crm-mention-item:hover {
+	background: #f5f5f5;
+}
+
+.yrit-im-crm-mention-avatar {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 38px;
+	height: 38px;
+	border-radius: 50%;
+	color: #fff;
+	font-size: 16px;
+	font-weight: 500;
+}
+
+.yrit-im-crm-mention-info {
+	min-width: 0;
+}
+
+.yrit-im-crm-mention-title {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 19px;
+	color: #333;
+}
+
+.yrit-im-crm-mention-subtitle {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-size: 13px;
+	line-height: 17px;
+	color: #959ca4;
+}
+
+.yrit-im-crm-mention-empty {
+	padding: 10px;
+	font-size: 14px;
+	color: #959ca4;
+}
+
+.yrit-im-crm-mention-footer {
+	display: flex;
+	flex-shrink: 0;
+	gap: 14px;
+	padding: 8px 16px;
+	background: #f5f7f8;
+	font-size: 12px;
+	color: #a8adb4;
+}
+
+.yrit-im-crm-mention-key {
+	margin-right: 2px;
+	font-size: 13px;
+	color: #525c69;
+}
